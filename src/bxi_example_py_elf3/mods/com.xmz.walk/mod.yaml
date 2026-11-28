@@ -29,9 +29,9 @@ speed_profiles:
     vy_scale: 0.5
     vy_min: -0.5
     vy_max: 0.5
-    yaw_scale: 1.57
-    yaw_min: -1.57
-    yaw_max: 1.57
+    yaw_scale: 0.9
+    yaw_min: -0.9
+    yaw_max: 0.9
 states:
   walk:
     inference_hz: 50

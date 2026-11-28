@@ -51,8 +51,10 @@ class XmzTest(unittest.TestCase):
         self.walk.on_prepare(self.ctx, None)
 
     def test_parameters_and_only_xmz_model(self):
-        self.assertEqual({m.id for m in self.runtime.mods}, {'com.bxi.basic_actions', 'com.xmz.walk'})
-        self.assertEqual(len(self.states), 5)
+        self.assertTrue({'com.bxi.basic_actions', 'com.xmz.walk'} <= {m.id for m in self.runtime.mods})
+        self.assertTrue({'com.bxi.basic_actions/' + name for name in
+                         ('zero_torque', 'imu_protection', 'pd_brake', 'initial_pos')}
+                        | {'com.xmz.walk/walk'} <= self.states.keys())
         self.assertTrue((ROOT/'assets/policy.onnx').is_file())
         self.assertEqual(len(self.p.disabled), 0)
         self.assertEqual(self.walk.inference_hz, 50)
@@ -117,7 +119,7 @@ class XmzTest(unittest.TestCase):
         self.walk.speed_profile_name = 'com.xmz.walk/walk'
         np.testing.assert_array_equal(self.walk.get_cmd_vel(self.ctx),0)
         self.walk.on_command(None)
-        np.testing.assert_allclose(self.walk.get_cmd_vel(self.ctx),np.clip([.5,.5,1.57],self.p.ranges[:,0],self.p.ranges[:,1]))
+        np.testing.assert_allclose(self.walk.get_cmd_vel(self.ctx),np.clip([.5,.5,.9],self.p.ranges[:,0],self.p.ranges[:,1]))
         for raw in (-1., -.5, 0., .5, 1., 2., -2.):
             expected = np.clip(np.clip(raw*.5,-.5,.5),*self.p.ranges[0])
             self.ctx.current_raw_cmd_vel[0] = raw
@@ -148,7 +150,7 @@ class XmzTest(unittest.TestCase):
             np.testing.assert_allclose(self.p.history[-1,67:],previous)
             if not first:
                 np.testing.assert_array_equal(self.p.history[:-1],history[1:])
-            expected = np.clip(np.array(raw)*[.5,.5,1.57],self.p.ranges[:,0],self.p.ranges[:,1])
+            expected = np.clip(np.array(raw)*[.5,.5,.9],self.p.ranges[:,0],self.p.ranges[:,1])
             np.testing.assert_allclose(self.p.history[-1,6:9],expected,atol=1e-7)
             np.testing.assert_allclose(frame.qpos,self.p.default+self.p.action_scale*self.p.previous,atol=1e-7)
             np.testing.assert_allclose(frame.kp,self.p.kp)
@@ -222,7 +224,7 @@ class XmzTest(unittest.TestCase):
             runtime=load_mod_runtime(yaml.safe_load((PACKAGE/'config/elf3_state_machine.yaml').read_text()),built_in_root=Path(directory)/'empty',extra_roots=[Path(directory)/'extra'])
             try:
                 runtime.resources.load_startup()
-                self.assertEqual(len(runtime.mods),2)
+                self.assertTrue({'com.bxi.basic_actions', 'com.xmz.walk'} <= {m.id for m in runtime.mods})
             finally:runtime.close()
 
     def test_unused_second_assets_are_not_required(self):

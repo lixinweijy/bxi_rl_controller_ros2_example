@@ -1,0 +1,13 @@
+{
+  "checked_date": "2026-11-27",
+  "frames": 2569,
+  "duration_s": 51.38,
+  "source_sha256": {
+    "no_arm_3k.onnx": "7f0a665f5f948682b8bb839d439bdb5909339639726f2535f85d3a23a9609393",
+    "config.json": "3808c0628df4decafa404da6179e489d471839414ac354e46f675c2c5a00237a",
+    "arm_motion.py": "33c398a1557d76cef67fb66567e317f11dd5823dea6180c8ecb9137a8061d19d",
+    "arm_motions/clap_motion.npz": "59111e3c9420dce05b08d7f1037a38f682ad19b9138206cc6bc292c9757e7903",
+    "arm_motions/wave_motion.npz": "d935a7c51e8ea0ba578490152c7e392a9cecf2017ed57df3f66224c0d8c330d2",
+    "model/elf4_xmz.xml": "abd2098b50826f8f8038b91e20fe8672a118820a04ee66e23a2b29081925498a"
+  }
+}

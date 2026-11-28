@@ -1,0 +1,76 @@
+schema: 1
+id: com.xmz.v6_omni
+name: V6 全向迈步
+version: 1.0.0
+api: '>=4,<5'
+enable: true
+entrypoint: plugin:create_mod
+visibility: public
+requires:
+- id: com.bxi.basic_actions
+  version: '>=1,<2'
+- id: com.xmz.v6_stance
+  version: '>=1,<2'
+conflicts: []
+python_exports: []
+runtime_requirements:
+  python:
+  - import: numpy
+  - import: onnxruntime
+  ros:
+  - package: communication
+  - package: rclpy
+  system: []
+events:
+  activate:
+    slot: btn_10
+    value: 7
+states:
+  omni:
+    inference_hz: 50
+    manifest:
+      label: V6 全向迈步
+      group: V6
+      priority: 992
+      confirm: true
+      confirm_message: 确认机器人有可靠保护，双臂将移动到V6默认姿态。
+transition_profiles:
+  entry_blend:
+    type: running_blend
+    duration: 1.0
+    curve: smoothstep
+    sample_from: false
+    sample_to: true
+    advance_to: true
+  handover:
+    type: running_blend
+    duration: 0.24
+    curve: linear
+    sample_from: true
+    sample_to: true
+    advance_from: true
+    advance_to: true
+  return_pd:
+    type: running_blend
+    duration: 2.0
+    curve: smoothstep
+    sample_from: false
+    sample_to: false
+routes:
+- from: com.bxi.basic_actions/pd_brake
+  event: activate
+  to: omni
+  transition: entry_blend
+- from: com.xmz.v6_stance/stance
+  event: activate
+  to: omni
+  transition: handover
+- from: omni
+  event: com.bxi.basic_actions/pd_brake
+  to: com.bxi.basic_actions/pd_brake
+  transition: return_pd
+- from: omni
+  event: com.bxi.basic_actions/zero_torque
+  to: com.bxi.basic_actions/zero_torque
+  transition: instant
+actions: []

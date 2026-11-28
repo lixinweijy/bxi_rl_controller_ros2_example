@@ -1,0 +1,14 @@
+{
+  "input": "/home/lxw/文档/xwechat_files/wxid_8ukxspxav14y22_6bd2/msg/file/2026-11/v6_final",
+  "source_hashes": {
+    "pi_omni_step.onnx": "6a7e6138b3efd702942cceca4746222091f04a38498bb7d30f6740f8a411f863",
+    "pi_stance_squat.onnx": "efe81138265e90adce25e79444e3e17cbe30fe4d230c67a19e40c20ecc96bfee",
+    "robot_cfg_v6.py": "f8270a0d44af2aa5fab03677529cf3d5ede1d5c841d2bda5ebd37f872af0eb62",
+    "v6_final_delivery_demo.mp4": "5a69e736f637992bf9f196abc889282b0216272e4402094c78dc341c53380dd9",
+    "README.md": "b47e484135010241a14e82f522fedb1d71afa8af66d9dda5498c955d796979ef",
+    "eval_v6_fsm.py": "b329a548a933fd5f536fa67c78c322ac9c26388274c2313b3a0a1d860b29088f"
+  },
+  "urdf": "/home/lxw/文档/xwechat_files/wxid_8ukxspxav14y22_6bd2/msg/file/2026-11/bxi_XMZ_elf4_urdf_V2.1_20261126/bxi_XMZ_elf4_urdf/urdf/bxi_XMZ_elf4_urdf.urdf",
+  "urdf_sha256": "d215a209ba9fb1ed1d2b281a519f0b0838b2696e9768df777255bde2b2259ead",
+  "simulation_backup": "/home/lxw/hardware_packge/diagnostics/xmz_fanzhen/backups/before_v6_20261128"
+}
