@@ -1,0 +1,13 @@
+{
+  "source_directory": "/home/lxw/文档/xwechat_files/wxid_8ukxspxav14y22_6bd2/msg/file/2026-11/ODM-ELF4/AMP-Walk/XiBaoShi/AMP_walk_65027",
+  "files_sha256": {
+    "policy_io.py": "7f237df10655bf386a71ead033f446d5755a73a30ef719a72d2fc33d72071e89",
+    "README_输入输出与部署说明.md": "777b0cf39ba5d18d17ef6ce61e09947ccb4e641392b919dc2fd7b3500c5ca03d",
+    "env.yaml": "d27876bfeacd501a6bdb4f31c01bb2bde971df3367c51393541fdade2a24ba81",
+    "golden_vectors.npz": "5ab223b65926a58b5b10264a38de2793bd201fb99d1bc75c25f25dcfae43768b",
+    "AMP_walk.onnx": "e6cf822a5e5cc1d9a39991b65ef2889e62235c1449984eb6c3e066257697aa37",
+    "control_runtime.json": "3b22797c2dd5b118d9322a75e80fea6061366ba2a8ebb6ad723900eb3d9671b1",
+    "joint_control.json": "ebbf0f979a788236614c58b35889766ec82aea03c5c2d8df5a234c4ad0ac81d0",
+    "config.json": "1d8b7f7fc0bb1a772fbc099748d264c63c248fb98b3bb1ce12746d830f1fbd21"
+  }
+}
