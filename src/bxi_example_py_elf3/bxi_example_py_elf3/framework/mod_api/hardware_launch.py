@@ -26,7 +26,7 @@ def declare_hardware_launch_arguments() -> list[Any]:
         ),
         DeclareLaunchArgument(
             "enable_head",
-            default_value="false",
+            default_value="true",
             description="Use true/false to override modules.head.enabled, or auto.",
         ),
         DeclareLaunchArgument(

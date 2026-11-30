@@ -158,6 +158,77 @@ def test_context_shutdown_suppresses_motor_publication(demo_class):
     node.act_pub.publish.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "state, transitioning, latched, topic, head_count, expected",
+    [
+        ("com.xmz.walk/walk", False, False, "hardware/", 2, "hold"),
+        ("com.xmz.stand/stand", False, False, "hardware/", 1, "hold"),
+        ("com.bxi.basic_actions/pd_brake", False, False, "hardware/", 0, "hold"),
+        ("com.bxi.basic_actions/initial_pos", True, False, "hardware/", 2, "ramp"),
+        ("com.bxi.basic_actions/zero_torque", True, False, "hardware/", 2, "base"),
+        ("com.bxi.basic_actions/imu_protection", False, False, "hardware/", 2, "base"),
+        ("com.xmz.walk/walk", False, True, "hardware/", 2, "base"),
+        ("com.xmz.walk/walk", False, False, "simulation/", 2, "override"),
+    ],
+)
+def test_hardware_head_hold_at_motor_publication(
+    demo_class, state, transitioning, latched, topic, head_count, expected,
+):
+    from builtin_interfaces.msg import Time
+    from rclpy.serialization import serialize_message
+
+    demo = importlib.import_module("bxi_example_py_elf3.bxi_example_demo")
+    body_names = demo.ELF3_RESET_JOINTS.names[:-2][::-1]
+    head_names = ("head_z_joint", "head_y_joint")[:head_count]
+    layout = demo.JointLayout(head_names[:1] + body_names + head_names[1:])
+    zero_torque = state.endswith("/zero_torque")
+    base = (0.4, 0.0, 0.0, 0.0, 0.0) if zero_torque else (0.4, 0.25, 0.7, 3.0, 0.5)
+    if state.endswith("/imu_protection"):
+        base = (0.4, 0.0, 0.0, 20.0, 1.0)
+    pos, vel, torque, kp, kd = ([value] * layout.dof_num for value in base)
+    frame = demo.MotorFrame.create(layout, pos, kp, kd, vel=vel, torque=torque)
+    node = platform()
+    node.topic_prefix = topic
+    node._imu_protection_latched = latched
+    node.get_clock = Mock(return_value=SimpleNamespace(
+        now=lambda: SimpleNamespace(to_msg=Time),
+    ))
+    node.act_pub = Mock()
+    node.runtime.framework = SimpleNamespace(
+        current_state_name=state,
+        state_machine=SimpleNamespace(in_transition=transitioning),
+    )
+    node.motor_override_allow_in_zero_torque = False
+    node._motor_override = demo.NamedJointCommandOverride(
+        timeout_sec=0.0, release_blend_sec=0.0,
+    )
+    if expected != "base" or zero_torque:
+        node._motor_override.submit(
+            layout, layout.names, [1.0] * layout.dof_num, [4.0] * layout.dof_num,
+            [5.0] * layout.dof_num, vel=[2.0] * layout.dof_num,
+            torque=[3.0] * layout.dof_num, received_at=0.0,
+        )
+
+    demo_class.publish_motor_frame(node, frame)
+
+    node.act_pub.publish.assert_called_once()
+    message = node.act_pub.publish.call_args.args[0]
+    assert serialize_message(message)
+    assert tuple(message.actuators_name) == layout.names
+    body_expected = base if expected == "base" else (1.0, 2.0, 3.0, 4.0, 5.0)
+    head_expected = {
+        "hold": (0.0, 0.0, 0.0, 16.747, 1.066),
+        "ramp": (0.0, 0.0, 0.0, base[3], base[4]),
+        "base": base,
+        "override": body_expected,
+    }[expected]
+    for index, name in enumerate(layout.names):
+        actual = tuple(getattr(message, field)[index] for field in ("pos", "vel", "torque", "kp", "kd"))
+        assert actual == pytest.approx(head_expected if name in head_names else body_expected)
+    for array, val in zip((frame.qpos, frame.vel, frame.torque, frame.kp, frame.kd), base):
+        np.testing.assert_allclose(array, val)
+
+
 def test_runtime_request_stop_is_nonblocking():
     runtime = object.__new__(RobotControlRuntime)
     runtime._stop_event = Event()

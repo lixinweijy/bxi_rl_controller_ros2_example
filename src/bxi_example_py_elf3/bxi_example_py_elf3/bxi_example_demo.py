@@ -88,15 +88,10 @@ ELF3_RESET_JOINTS = JointLayout(
 dof_num = ELF3_RESET_JOINTS.dof_num
 joint_name = ELF3_RESET_JOINTS.names
 
-# The current ELF3 state message contains two head joints that the original
-# 29-joint policies do not command. A future 31-joint policy overrides these
-# values naturally because defaults are only applied to omitted joints. Name
-# lookup is compiled once; the control-cycle path performs no dictionary lookup.
+HEAD_JOINT_NAMES = ("head_y_joint", "head_z_joint")
+HEAD_ZERO_HOLD = JointDefault(position=0.0, kp=16.747, kd=1.066)
 ELF3_COMMAND_DEFAULTS = JointCommandDefaults(
-    {
-        "head_y_joint": JointDefault(position=0.0, kp=16.747, kd=1.066),
-        "head_z_joint": JointDefault(position=0.0, kp=16.747, kd=1.066),
-    }
+    dict.fromkeys(HEAD_JOINT_NAMES, HEAD_ZERO_HOLD)
 )
 
 
@@ -495,11 +490,11 @@ class BxiExample(Node):
         """Convert a framework motor frame into the ELF3 ROS command message."""
         if self._shutting_down.is_set() or not self.context.ok():
             return
-        state_name = self.runtime.framework.current_state_name
-        override_permitted = self.motor_override_allow_in_zero_torque or (
-            state_name != "com.bxi.basic_actions/zero_torque"
-        )
-        frame = self._motor_override.apply(
+        framework = self.runtime.framework
+        state_name = framework.current_state_name
+        zero_torque = state_name == "com.bxi.basic_actions/zero_torque"
+        override_permitted = self.motor_override_allow_in_zero_torque or not zero_torque
+        command = self._motor_override.apply(
             frame,
             now=time.monotonic(),
             permitted=override_permitted,
@@ -508,12 +503,27 @@ class BxiExample(Node):
         msg = bxiMsg.ActuatorCmds()
         msg.header.frame_id = robot_name
         msg.header.stamp = self.get_clock().now().to_msg()
-        msg.actuators_name = frame.layout.names
-        msg.pos = frame.qpos.tolist()
-        msg.vel = frame.vel.tolist()
-        msg.torque = frame.torque.tolist()
-        msg.kp = frame.kp.tolist()
-        msg.kd = frame.kd.tolist()
+        msg.actuators_name = command.layout.names
+        msg.pos = command.qpos.tolist()
+        msg.vel = command.vel.tolist()
+        msg.torque = command.torque.tolist()
+        msg.kp = command.kp.tolist()
+        msg.kd = command.kd.tolist()
+        if (
+            self.topic_prefix.startswith("hardware/")
+            and not zero_torque
+            and not self._imu_protection_latched
+            and state_name != "com.bxi.basic_actions/imu_protection"
+        ):
+            in_transition = framework.state_machine.in_transition
+            for index, name in enumerate(command.layout.names):
+                if name in HEAD_JOINT_NAMES:
+                    msg.pos[index] = HEAD_ZERO_HOLD.position
+                    msg.vel[index] = 0.0
+                    msg.torque[index] = 0.0
+                    # Keep the framework's gain ramp during state transitions.
+                    msg.kp[index] = float(frame.kp[index]) if in_transition else HEAD_ZERO_HOLD.kp
+                    msg.kd[index] = float(frame.kd[index]) if in_transition else HEAD_ZERO_HOLD.kd
         if not self._shutting_down.is_set() and self.context.ok():
             self.act_pub.publish(msg)
 
