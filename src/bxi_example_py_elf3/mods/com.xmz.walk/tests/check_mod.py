@@ -60,13 +60,17 @@ class XmzTest(unittest.TestCase):
         self.assertEqual(self.walk.inference_hz, 50)
         self.assertAlmostEqual(self.p.period, .02)
         self.assertFalse(hasattr(self.walk, 'moving_policy'))
-        # Basic PD/zero keep the existing shared parameters when only policy code changes.
         for name in ('pd_brake', 'initial_pos'):
             frame = self.states['com.bxi.basic_actions/' + name].get_entry_frame(self.ctx)
-            indices = [self.p.names.index(n) for n in frame.layout.names]
-            np.testing.assert_allclose(frame.kp, np.asarray(ELF3_ISAAC_PARAMETERS.kp)[indices], rtol=1e-7)
-            np.testing.assert_allclose(frame.kd, np.asarray(ELF3_ISAAC_PARAMETERS.kd)[indices], rtol=1e-7)
-            expected = np.asarray(ELF3_ISAAC_PARAMETERS.default_position)[indices] if name == 'pd_brake' else 0
+            base = ELF3_ISAAC_PARAMETERS.select(frame.layout)
+            wrist_joints = {
+                f'{side}_wrist_{axis}_joint' for side in ('l', 'r') for axis in ('x', 'y', 'z')
+            }
+            self.assertEqual(len(set(frame.layout.names) & wrist_joints), 6)
+            factors = [1.5 if joint in wrist_joints else 1.1 for joint in frame.layout.names]
+            np.testing.assert_allclose(frame.kp, base.kp * factors, rtol=1e-7)
+            np.testing.assert_array_equal(frame.kd, base.kd)
+            expected = base.default_position if name == 'pd_brake' else 0
             np.testing.assert_allclose(frame.qpos, expected, atol=1e-7)
             np.testing.assert_array_equal(frame.vel, 0)
             np.testing.assert_array_equal(frame.torque, 0)

@@ -4,12 +4,14 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from bxi_example_py_elf3.framework.mod_api import RobotControlState
-from bxi_example_py_elf3.policies.joints import ELF3_POLICY_JOINTS, ELF3_ISAAC_PARAMETERS
+from bxi_example_py_elf3.policies.joints import ELF3_POLICY_JOINTS
 from bxi_example_py_elf3.framework.mod_api.transition import (
     EntryFrameProvider,
     MotorFrame,
     RunningFrameProvider,
 )
+
+from .posture_parameters import POSTURE_PARAMETERS
 
 if TYPE_CHECKING:
     from bxi_example_py_elf3.framework.mod_api import RobotControlContext
@@ -17,7 +19,7 @@ if TYPE_CHECKING:
 
 class InitialPosState(RobotControlState, EntryFrameProvider, RunningFrameProvider):
     _TARGET_POSITION = np.zeros(29, dtype=np.float32)
-    _PARAMETERS = ELF3_ISAAC_PARAMETERS.select(ELF3_POLICY_JOINTS)
+    _PARAMETERS = POSTURE_PARAMETERS.select(ELF3_POLICY_JOINTS)
     _KP = _PARAMETERS.kp
     _KD = _PARAMETERS.kd
 
