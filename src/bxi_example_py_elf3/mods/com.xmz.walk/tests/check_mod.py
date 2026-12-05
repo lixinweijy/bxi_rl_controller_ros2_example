@@ -196,9 +196,16 @@ class XmzTest(unittest.TestCase):
         config = dict(self.runtime.config,graph={})
         machine = RobotStateMachine(self.ctx,config,self.states,logger=Mock())
         adapter = RemoteEventAdapter(config['remote_events'])
-        for slot, target in [('btn_3','com.bxi.basic_actions/pd_brake'),
-                             ('btn_1','com.xmz.walk/walk'),
-                             ('btn_3','com.bxi.basic_actions/pd_brake'),
+        pd = 'com.bxi.basic_actions/pd_brake'
+        walk = 'com.xmz.walk/walk'
+        odm = 'com.xmz.odm_walk/walk'
+        for slot, target in [('btn_3', pd),
+                             ('btn_1', walk),
+                             ('btn_10', odm),
+                             ('btn_1', walk),
+                             ('btn_3', pd),
+                             ('btn_10', odm),
+                             ('btn_3', pd),
                              ('btn_1','com.xmz.walk/walk'),
                              ('btn_4','com.bxi.basic_actions/initial_pos'),
                              ('btn_3','com.bxi.basic_actions/pd_brake'),
@@ -206,8 +213,16 @@ class XmzTest(unittest.TestCase):
                              ('btn_2','com.bxi.basic_actions/zero_torque')]:
             adapter.extract_events(SimpleNamespace())
             events=adapter.extract_events(SimpleNamespace(**{slot:1}))
-            for i in range(55):
-                machine.update(.02, events if i==0 else [])
+            machine.update(.02, events)
+            machine.update_current_state(.02)
+            deadline = time.monotonic() + 20
+            while machine.snapshot()['preparing'] and time.monotonic() < deadline:
+                time.sleep(.01)
+                machine.update(.02, [])
+                machine.update_current_state(.02)
+            self.assertIsNone(machine.snapshot()['preparing'])
+            for _ in range(110):
+                machine.update(.02, [])
                 machine.update_current_state(.02)
             self.assertEqual(machine.current_state_name,target)
             self.assertFalse(machine.in_transition)

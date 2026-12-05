@@ -9,6 +9,8 @@ visibility: public
 requires:
 - id: com.bxi.basic_actions
   version: '>=1,<2'
+- id: com.xmz.walk
+  version: '>=1,<2'
 conflicts: []
 python_exports: []
 runtime_requirements:
@@ -75,4 +77,12 @@ routes:
   event: com.bxi.basic_actions/zero_torque
   to: com.bxi.basic_actions/zero_torque
   transition: instant
+- from: com.xmz.walk/walk
+  event: activate
+  to: walk
+  transition: entry_blend
+- from: walk
+  event: com.xmz.walk/walk
+  to: com.xmz.walk/walk
+  transition: entry_blend
 actions: []

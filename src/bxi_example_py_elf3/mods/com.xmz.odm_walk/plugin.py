@@ -7,7 +7,7 @@ POLICY = ResourceKey[OdmPolicy]("com.xmz.odm_walk/policy")
 
 def create_mod(context):
     context.register_resource(POLICY, lambda asset: OdmPolicy(
-        asset.asset("assets/config.json"), asset.asset("assets/AMP_walk.onnx"),
+        asset.asset("assets/config.json"), asset.asset("assets/AMP_kd_xbs_v22.onnx"),
         asset.asset("assets/elf4_xmz.urdf")), policy="on_demand")
     handle = context.resource(POLICY)
     return ModDefinition(state_factories={"walk": lambda state: OdmState(state.name, state.state_id, handle)})

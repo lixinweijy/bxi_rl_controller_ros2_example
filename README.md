@@ -2,6 +2,53 @@
 
 [English](./README.en.md)
 
+## ARM-05 当前按键与模型速查（2026-11-29）
+
+适用设备：`elf3-arm-05`；工程：`/home/bxi/bxi_ws/bxi_rl_controller_ros2_example`。以下按已安装的遥控 YAML、启用 Mod 的事件/路由、模型加载入口与资产哈希核对，表示磁盘配置；不代表当前进程已重新加载或实机动作已验收。
+
+### 启动与基础控制
+
+| 按键 | 功能 | 说明 |
+| --- | --- | --- |
+| Start / Menu | 启动硬件与 example | 先保证遥控监听服务正常 |
+| Back / View | 正常停止机器人程序 | 走有序停机流程 |
+| RB+B | 进入 / 返回 PD 默认姿态 | 进入下表模型或测试前先回 PD |
+| RB+A | 全身零力矩 | 立即失去主动支撑 |
+| RB+Y | 全零目标角 | 位置控制，区别于零力矩；部分模型须先回 PD |
+
+### 已启用模型与测试
+
+模型文件均相对于 `install/share/bxi_example_py_elf3/mods/`；源码目录为 `src/bxi_example_py_elf3/mods/`。
+
+| 手柄按键 | 键盘别名 | 模型 / 功能 | Mod 与实际加载文件 |
+| --- | --- | --- | --- |
+| RB+X | 1 | XMZ 原行走入口；当前磁盘单模型 | `com.xmz.walk/assets/policy.onnx` + `config.json` |
+| LT+X | 6 | **XiBaoShi AMP Walk 65027** | `com.xmz.odm_walk/assets/AMP_walk.onnx` |
+| LT+B | — | **XiBaoShi WithoutArm 8600**；腰腿策略、双臂固定默认角 | `com.xmz.odm_without_arm/assets/withoutArm.onnx` |
+| LB+A | 2 | `no_arm_3k` 腰腿策略；双臂循环鼓掌→举手→挥手 | `com.xmz.no_arm/assets/policy.onnx` + `arm_cycle.npz` |
+| RT+X | 0 | V6 全向迈步，原模型 `pi_omni_step.onnx` | `com.xmz.v6_omni/assets/policy.onnx` |
+| RT+B | 8 | V6 站立 / 深蹲，原模型 `pi_stance_squat.onnx` | `com.xmz.v6_stance/assets/policy.onnx` |
+| LB+Y | 4 | 悬挂扫频：10→20 Hz、±0.15 rad、300 秒 | `com.xmz.motor_tests`；无 ONNX |
+| LB+B | 5 | 悬挂逐轴全行程测试：29 轴，按 URDF 与碰撞约束 | `com.xmz.motor_tests`；无 ONNX |
+
+键盘别名需要键盘输入源处于当前有效状态。遥控 YAML 的部分注释仍沿用通用动作名（如“后空翻”“恢复站立”）；本表按当前启用 Mod 实际接收的事件解释。
+
+### 操作顺序与退出
+
+1. Start / Menu 启动，等待初始化与反馈就绪，再按 RB+B 进入 PD；先确认支撑、急停和动作空间。
+2. 按住一个肩键 / 扳机，再按面键进入对应模式；其它肩键 / 扳机松开，避免生成另一组合事件。LB/RB 是上方肩键，LT/RT 是下方扳机。
+3. XiBaoShi 两模式可用 LT+X / LT+B 直接互切（0.6 秒）；V6 两模式可用 RT+X / RT+B 直接互切（0.24 秒）。跨组切换先按 RB+B 回 PD。
+4. RB+B 从 XiBaoShi / V6 用 2 秒返回 PD，从 LB+A 双臂轮播用 5 秒返回；原 RB+X 使用原有切换。电机测试按 RB+B 或再次按对应测试键请求正常结束，全行程测试会先回中心再回 PD。
+5. RB+A 立即零力矩。PD、全零目标和零力矩均不能保证落地平衡，须有可靠支撑；扫频和全行程测试必须可靠悬挂、双脚离地。
+
+行走方向：**右摇杆上下前进/后退，左摇杆左右横移，十字键左右转向**。V6 深蹲模式中，逻辑前进方向正向行程用于下蹲，松杆逐渐站起，最大高度偏移约 −0.28 m。
+
+当前没有启用 LB+X 的旧站立 Mod；其它已映射组合不代表已安装对应模型。`com.xmz.walk/assets/` 内的 `policy_1.onnx`、`policy_xmz.onnx`、`new_3w.onnx` 当前均不由 RB+X 加载。RB+X 实际 `policy.onnx` 的 SHA256 为 `1b41b1a91177f79216aa680eb5c1f100e795f9d8d5851831e62ae3f0139c20ef`；已与源码副本一致，区别于旧 Mod README 的历史 `arm_003_60k` 记录，本次未确认其训练来源。
+
+ARM 按键与本机 `xmz_fanzhen` 的 RB+Y / LB+Y 配置不同：ARM 上 RB+Y 保留全零目标、LB+Y 保留扫频、RB+A 保留零力矩，新 XiBaoShi 模型使用 LT+X / LT+B。
+
+验证边界：本次只更新文档，未改按键配置、模型、常驻服务，也未启动电机。WithoutArm 8600 原包 ONNX 与配套 golden 向量仍有已知差异（最大动作误差约 1.2517567），不将其视作导出一致性通过；遥控失联时 LB+A 模式只清行走指令，双臂轮播继续。
+
 ## 项目概览
 
 本仓库提供 BXI 机器人控制器开发示例框架，包含：

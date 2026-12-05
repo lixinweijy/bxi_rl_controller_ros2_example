@@ -1,6 +1,6 @@
 # XiBaoShi odm_walk
 
-ARM API4 Mod，LT+X（btn_10=1）从PD进入；RB+B两秒回PD，RB+A立即零力矩。两新ODM模式可以互切；其他原模型须先回PD。按需后台加载ONNX，下次正常Start自动发现，不需要改旧按键或遥控YAML。
+ARM API4 Mod。PD 默认姿态下，LT+X 进入 ODM Walk，RB+X 进入普通 XMZ Walk。普通 Walk 中按 LT+X 切到 ODM Walk，ODM Walk 中按 RB+X 切回普通 Walk。两种 Walk 直切使用 0.6 秒平滑过渡。两种 Walk 中均可按 RB+B 回到 PD，按 RB+A 进入零力矩。ODM Walk 和 ODM WithoutArm 也可互切。ODM 模型按需后台加载。
 
 原模型/JSON与xmz_fanzhen已验证包一致，960→29、50Hz、10×96首帧复制历史，使用自身PD/默认角/scale；无旧手腕偏置。WithoutArm屏蔽14臂策略通道，双臂固定默认角，不自动播放clap/wave。原始资源见assets/source.json。
 
